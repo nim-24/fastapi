@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FastAPI — Items</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>FastAPI Items</h1>
+    <p>Управление элементами и загрузка изображений.</p>
+    <section>
+      <h2>Элементы</h2>
+      <form id="item-form">
+        <label>Название <input id="name" required maxlength="200"></label>
+        <label>Описание <textarea id="description" maxlength="2000"></textarea></label>
+        <button id="save">Создать</button>
+        <button id="cancel" type="button" hidden>Отмена</button>
+      </form>
+      <p id="item-status" role="status"></p>
+      <ul id="items"></ul>
+    </section>
+    <section>
+      <h2>Загрузка изображения</h2>
+      <form id="upload-form">
+        <label>PNG или JPG, до 5 МБ <input name="file" type="file" accept=".png,.jpg,.jpeg" required></label>
+        <button>Загрузить</button>
+      </form>
+      <p id="upload-status" role="status"></p>
+    </section>
+    <a href="/docs">Документация API</a>
+  </main>
+  <script src="{{ url_for('static', path='/app.js') }}" defer></script>
+</body>
+</html>
