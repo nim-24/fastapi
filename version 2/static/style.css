@@ -9,3 +9,7 @@ button { padding: 9px 14px; margin: 3px; border: 0; border-radius: 6px; backgrou
 a { color: #146b82; }
 li { margin: 12px 0; overflow-wrap: anywhere; }
 [hidden] { display: none; }
+
+.redis-status { padding: 8px 12px; border-radius: 6px; }
+.redis-status.connected { background: #d7f4df; color: #15552b; }
+.redis-status.disconnected { background: #ffe0dc; color: #852820; }

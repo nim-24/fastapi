@@ -9,6 +9,9 @@
 <body>
   <main>
     <h1>Пользователи и предметы</h1>
+    <p role="status" class="redis-status {{ 'connected' if redis_connected else 'disconnected' }}">
+      {{ 'Redis подключён' if redis_connected else 'Redis недоступен' }}
+    </p>
     <section>
       <h2>Пользователи</h2>
       <nav>

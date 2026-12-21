@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 from uuid import uuid4
 
@@ -7,6 +8,10 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field
+from redis import Redis
+from redis.backoff import NoBackoff
+from redis.retry import Retry
+from redis.exceptions import RedisError
 from sqlalchemy import Column, ForeignKey, String, Table, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
@@ -15,6 +20,12 @@ UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 engine = create_engine(f"sqlite:///{BASE_DIR / 'items.db'}", connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(bind=engine)
+redis_client = Redis.from_url(
+    os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+    socket_connect_timeout=1,
+    socket_timeout=1,
+    retry=Retry(NoBackoff(), 0),
+)
 
 
 class Base(DeclarativeBase):
@@ -79,7 +90,10 @@ async def lifespan(app: FastAPI):
                 ]
             db.add(UserRecord(name="Алексей", items=existing))
             db.commit()
-    yield
+    try:
+        yield
+    finally:
+        redis_client.close()
 
 
 app = FastAPI(title="Items API", lifespan=lifespan)
@@ -99,6 +113,18 @@ def find_item(item_id: int, db: Session) -> ItemRecord:
     return item
 
 
+def redis_connected() -> bool:
+    try:
+        return bool(redis_client.ping())
+    except RedisError:
+        return False
+
+
+@app.get("/redis/status")
+def redis_status():
+    return {"connected": redis_connected()}
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, user_id: int | None = None, db: Session = Depends(get_db)):
     users = list(db.scalars(select(UserRecord).order_by(UserRecord.id)))
@@ -106,7 +132,7 @@ def home(request: Request, user_id: int | None = None, db: Session = Depends(get
     if user_id is not None and selected is None:
         raise HTTPException(status_code=404, detail="User not found")
     return templates.TemplateResponse(
-        request=request, name="index.html", context={"users": users, "user": selected}
+        request=request, name="index.html", context={"users": users, "user": selected, "redis_connected": redis_connected()}
     )
 
 
