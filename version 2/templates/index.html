@@ -13,6 +13,10 @@
       {{ 'Redis подключён' if redis_connected else 'Redis недоступен' }}
     </p>
     <section>
+      <h2>Посещения</h2>
+      <p>Ваших посещений этой страницы — <strong>{{ visit_count if visit_count is not none else 'Недоступно' }}</strong></p>
+    </section>
+    <section>
       <h2>Пользователи</h2>
       <nav>
         {% for person in users %}
