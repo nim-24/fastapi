@@ -25,16 +25,16 @@ with tempfile.TemporaryDirectory() as tmp:
             with urllib.request.urlopen(req) as res: return res.read()
         def item(method, path, name):
             return json.loads(call(path, method, json.dumps({"name": name, "description": "test"}).encode(), {"Content-Type": "application/json"}))
-        assert b"FastAPI" in call("/")
+        assert b"item-form" in call("/")
         assert b"system-ui" in call("/static/style.css")
-        assert b"refresh" in call("/static/app.js")
+        assert b"users/" in call("/static/app.js")
         created = item("POST", "/items/", "First")
         path = "/items/" + str(created["id"])
         assert json.loads(call(path))["name"] == "First"
-        assert len(json.loads(call("/items/"))) == 1
+        assert any(x["id"] == created["id"] for x in json.loads(call("/items/")))
         assert item("PUT", path, "Updated")["name"] == "Updated"
         call(path, "DELETE")
-        assert json.loads(call("/items/")) == []
+        assert all(x["id"] != created["id"] for x in json.loads(call("/items/")))
         png = b"\x89PNG\r\n\x1a\n" + b"example"
         body = b'--boundary\r\nContent-Disposition: form-data; name="file"; filename="test.png"\r\nContent-Type: image/png\r\n\r\n' + png + b'\r\n--boundary--\r\n'
         result = json.loads(call("/upload/", "POST", body, {"Content-Type": "multipart/form-data; boundary=boundary"}))

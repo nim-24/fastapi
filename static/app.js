@@ -1,7 +1,6 @@
 let editing = null;
 const form = document.querySelector('#item-form');
-const status = document.querySelector('#item-status');
-const list = document.querySelector('#items');
+const status = document.querySelector('#status');
 
 async function request(url, options = {}) {
   const response = await fetch(url, options);
@@ -10,66 +9,64 @@ async function request(url, options = {}) {
   return data;
 }
 
-function resetForm() {
-  editing = null;
-  form.reset();
-  document.querySelector('#save').textContent = 'Создать';
-  document.querySelector('#cancel').hidden = true;
+function json(method, data) {
+  return {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)};
 }
 
-async function refresh() {
-  const items = await request('/items/');
-  list.replaceChildren();
-  for (const item of items) {
-    const row = document.createElement('li');
-    const label = document.createElement('span');
-    label.textContent = item.id + '. ' + item.name + ' — ' + item.description + ' ';
-    row.append(label);
-    const edit = document.createElement('button');
-    edit.textContent = 'Изменить';
-    edit.onclick = () => {
-      editing = item.id;
-      document.querySelector('#name').value = item.name;
-      document.querySelector('#description').value = item.description;
-      document.querySelector('#save').textContent = 'Сохранить';
-      document.querySelector('#cancel').hidden = false;
-    };
-    const remove = document.createElement('button');
-    remove.textContent = 'Удалить';
-    remove.onclick = async () => {
-      try {
-        await request('/items/' + item.id, {method: 'DELETE'});
-        if (editing === item.id) resetForm();
-        await refresh();
-        status.textContent = 'Удалено';
-      } catch (error) { status.textContent = error.message; }
-    };
-    row.append(edit, remove);
-    list.append(row);
-  }
-}
-
-form.onsubmit = async event => {
+document.querySelector('#user-form').onsubmit = async event => {
   event.preventDefault();
   try {
-    await request(editing === null ? '/items/' : '/items/' + editing, {
-      method: editing === null ? 'POST' : 'PUT',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name: document.querySelector('#name').value, description: document.querySelector('#description').value})
-    });
-    resetForm();
-    await refresh();
-    status.textContent = 'Сохранено';
+    const user = await request('/users/', json('POST', {name: new FormData(event.target).get('name'), items: []}));
+    location.href = '/?user_id=' + user.id;
   } catch (error) { status.textContent = error.message; }
 };
-document.querySelector('#cancel').onclick = resetForm;
+
+if (form) {
+  const nameInput = document.querySelector('#name');
+  const description = document.querySelector('#description');
+  document.querySelector('#cancel').onclick = () => {
+    editing = null;
+    form.reset();
+    document.querySelector('#save').textContent = 'Создать';
+    document.querySelector('#cancel').hidden = true;
+  };
+  document.querySelector('#items').onclick = async event => {
+    const row = event.target.closest('li[data-id]');
+    if (!row) return;
+    try {
+      if (event.target.classList.contains('edit')) {
+        const item = await request('/items/' + row.dataset.id);
+        editing = item.id;
+        nameInput.value = item.name;
+        description.value = item.description;
+        document.querySelector('#save').textContent = 'Сохранить';
+        document.querySelector('#cancel').hidden = false;
+      } else if (event.target.classList.contains('remove')) {
+        await request('/items/' + row.dataset.id, {method: 'DELETE'});
+        location.reload();
+      }
+    } catch (error) { status.textContent = error.message; }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    try {
+      const data = {name: nameInput.value, description: description.value};
+      if (editing === null) {
+        await request('/users/' + form.dataset.userId + '/items/', json('POST', data));
+      } else {
+        await request('/items/' + editing, json('PUT', data));
+      }
+      location.reload();
+    } catch (error) { status.textContent = error.message; }
+  };
+}
+
 document.querySelector('#upload-form').onsubmit = async event => {
   event.preventDefault();
-  const output = document.querySelector('#upload-status');
+  const uploadForm = event.target;
   try {
-    const result = await request('/upload/', {method: 'POST', body: new FormData(event.target)});
-    output.textContent = 'Сохранено в uploads/' + result.filename;
-    event.target.reset();
-  } catch (error) { output.textContent = error.message; }
+    const result = await request('/upload/', {method: 'POST', body: new FormData(uploadForm)});
+    status.textContent = 'Сохранено в uploads/' + result.filename;
+    uploadForm.reset();
+  } catch (error) { status.textContent = error.message; }
 };
-refresh().catch(error => { status.textContent = error.message; });

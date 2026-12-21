@@ -3,32 +3,54 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FastAPI — Items</title>
+  <title>Пользователи и предметы</title>
   <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
 </head>
 <body>
   <main>
-    <h1>FastAPI Items</h1>
-    <p>Управление элементами и загрузка изображений.</p>
+    <h1>Пользователи и предметы</h1>
     <section>
-      <h2>Элементы</h2>
-      <form id="item-form">
+      <h2>Пользователи</h2>
+      <nav>
+        {% for person in users %}
+          <a href="/?user_id={{ person.id }}">{{ person.name }}</a>{% if not loop.last %} · {% endif %}
+        {% endfor %}
+      </nav>
+      <form id="user-form">
+        <label>Имя нового пользователя <input name="name" required maxlength="200"></label>
+        <button>Создать пользователя</button>
+      </form>
+    </section>
+    {% if user %}
+    <section>
+      <h2>Предметы пользователя {{ user.name }}</h2>
+      <ul id="items">
+        {% for item in user.items %}
+        <li data-id="{{ item.id }}">
+          <span class="item-label">{{ item.name }} — {{ item.description }}</span>
+          <button type="button" class="edit">Изменить</button>
+          <button type="button" class="remove">Удалить</button>
+        </li>
+        {% else %}
+        <li>Пока нет предметов.</li>
+        {% endfor %}
+      </ul>
+      <form id="item-form" data-user-id="{{ user.id }}">
         <label>Название <input id="name" required maxlength="200"></label>
         <label>Описание <textarea id="description" maxlength="2000"></textarea></label>
         <button id="save">Создать</button>
         <button id="cancel" type="button" hidden>Отмена</button>
       </form>
-      <p id="item-status" role="status"></p>
-      <ul id="items"></ul>
     </section>
+    {% endif %}
     <section>
       <h2>Загрузка изображения</h2>
       <form id="upload-form">
         <label>PNG или JPG, до 5 МБ <input name="file" type="file" accept=".png,.jpg,.jpeg" required></label>
         <button>Загрузить</button>
       </form>
-      <p id="upload-status" role="status"></p>
     </section>
+    <p id="status" role="status"></p>
     <a href="/docs">Документация API</a>
   </main>
   <script src="{{ url_for('static', path='/app.js') }}" defer></script>
