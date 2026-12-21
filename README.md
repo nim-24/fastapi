@@ -23,3 +23,7 @@ python -m venv .venv
 Для проверки создайте элемент на главной странице, измените его и удалите. Затем выберите изображение и нажмите «Загрузить». Имя сохранённого файла появится на странице.
 
 Основа — [GeeksforGeeks FastAPI CRUD](https://www.geeksforgeeks.org/python/fastapi-crud-operations/).
+
+Автоматическая проверка после установки зависимостей
+
+    .\.venv\Scripts\python.exe check_project.py
